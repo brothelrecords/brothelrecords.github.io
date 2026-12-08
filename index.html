@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>BROTHEL RECORDS — Sound Archive</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+
+    <h1>BROTHEL<br>RECORDS<span></h1>
+
+   
+
+  <!-- MAIN CONTENT -->
+
+  <main>
+
+  
+
+    <!-- TWO COLUMNS -->
+
+    <section class="music-grid">
+
+      <!-- LEFT COLUMN -->
+
+      <div class="music-column">
+
+        <div class="column-header">
+          <h2>Montrose Spa</h2>
+          <span>14 RECORDINGS</span>
+        </div>
+
+        <div id="list-a" class="track-list"></div>
+
+      </div>
+
+
+      <!-- RIGHT COLUMN -->
+
+      <div class="music-column">
+
+        <div class="column-header">
+          <h2>Decaying Electronics</h2>
+          <span>11 RECORDINGS</span>
+        </div>
+
+        <div id="list-b" class="track-list"></div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- FIXED AUDIO PLAYER -->
+
+  <div class="audio-player" id="audio-player">
+
+    <div class="player-left">
+
+      <span class="player-label">NOW PLAYING</span>
+
+      <span class="player-title" id="player-title">
+        NO RECORDING SELECTED
+      </span>
+
+    </div>
+
+
+    <div class="player-center">
+
+      <button id="prev-btn" aria-label="Previous track">
+        ←
+      </button>
+
+      <button id="play-btn" aria-label="Play or pause">
+        ▶
+      </button>
+
+      <button id="next-btn" aria-label="Next track">
+        →
+      </button>
+
+    </div>
+
+
+    <div class="player-right">
+
+      <span id="current-time">00:00</span>
+
+      <input
+        type="range"
+        id="progress"
+        min="0"
+        max="100"
+        step="0.1"
+        value="0"
+        aria-label="Playback progress"
+      >
+
+      <span id="duration">00:00</span>
+
+    </div>
+
+  </div>
+
+
+  <!-- AUDIO ELEMENT -->
+
+  <audio id="audio" preload="metadata"></audio>
+
+
+  <!-- JAVASCRIPT -->
+
+  <script>
+
+    /*
+    ========================================
+    BROTHEL RECORDS
+    AUDIO ARCHIVE
+    ========================================
+    */
+
+
+    /*
+    ========================================
+    LEFT COLUMN
+    14 RECORDINGS
+    ========================================
+    */
+
+    const sideA = [
+
+      "2-37.wav",
+
+      "Fujifilm Endoscopes.wav",
+
+      "Victory Garden.wav",
+
+      "Cape Cod For Horns.wav",
+
+      "Bad Creation.wav",
+
+      "Fissure 2.wav",
+
+      "Untitle.wav",
+
+      "Fissure 1.wav",
+
+      "Drug.wav",
+
+      "Come And See.wav",
+
+      "Christmas On Earth.wav",
+
+      "Delta Sky Rob Me.wav",
+
+      "Epilogue.wav",
+
+      "Purple Front Romeo.wav"
+
+    ];
+
+
+    /*
+    ========================================
+    RIGHT COLUMN
+    11 RECORDINGS
+    ========================================
+    */
+
+    const sideB = [
+
+      "Echolalia.wav",
+
+      "Eclosion.wav",
+
+      "Brodmann Area 17.wav",
+
+      "The Star.wav",
+
+      "Hack.wav",
+
+      "The Sun.wav",
+
+      "Calypso.wav",
+
+      "Exohelian.wav",
+
+      "They Let Me Go.wav",
+
+      "Don't Look Up.wav",
+
+      "Anything Goes.wav"
+
+    ];
+
+
+    /*
+    ========================================
+    PLAYER SETUP
+    ========================================
+    */
+
+    const tracks = [...sideA, ...sideB];
+
+    const audio = document.getElementById("audio");
+
+    const playBtn = document.getElementById("play-btn");
+
+    const prevBtn = document.getElementById("prev-btn");
+
+    const nextBtn = document.getElementById("next-btn");
+
+    const playerTitle = document.getElementById("player-title");
+
+    const progress = document.getElementById("progress");
+
+    const currentTime = document.getElementById("current-time");
+
+    const duration = document.getElementById("duration");
+
+    let currentTrack = -1;
+
+
+    /*
+    ========================================
+    CREATE TRACK LISTS
+    ========================================
+    */
+
+    function createTrackList(files, containerId, offset) {
+
+      const container = document.getElementById(containerId);
+
+      files.forEach((file, index) => {
+
+        const trackIndex = index + offset;
+
+        const row = document.createElement("button");
+
+        row.className = "track";
+
+        row.type = "button";
+
+        row.dataset.index = trackIndex;
+
+
+        // Track number
+
+        const number = document.createElement("span");
+
+        number.className = "track-number";
+
+        number.textContent = String(index + 1).padStart(2, "0");
+
+
+        // Track title
+
+        const title = document.createElement("span");
+
+        title.className = "track-name";
+
+        title.textContent = file.replace(/\.wav$/i, "");
+
+
+        // Playback indicator
+
+        const indicator = document.createElement("span");
+
+        indicator.className = "track-indicator";
+
+        indicator.textContent = "↗";
+
+
+        row.append(number, title, indicator);
+
+
+        // Click interaction
+
+        row.addEventListener("click", () => {
+
+          if (currentTrack === trackIndex) {
+
+            togglePlayback();
+
+          } else {
+
+            loadTrack(trackIndex);
+
+          }
+
+        });
+
+
+        container.appendChild(row);
+
+      });
+
+    }
+
+
+    // Generate both columns
+
+    createTrackList(sideA, "list-a", 0);
+
+    createTrackList(sideB, "list-b", sideA.length);
+
+
+
+    /*
+    ========================================
+    LOAD TRACK
+    ========================================
+    */
+
+    function loadTrack(index) {
+
+      if (index < 0 || index >= tracks.length) return;
+
+      currentTrack = index;
+
+      const file = tracks[index];
+
+      // Load audio from assets folder
+
+      audio.src = "assets/" + encodeURIComponent(file);
+
+      audio.load();
+
+      playerTitle.textContent = file.replace(/\.wav$/i, "");
+
+      progress.value = 0;
+
+      currentTime.textContent = "00:00";
+
+      duration.textContent = "00:00";
+
+      updateActiveTrack();
+
+
+      // Begin playback
+
+      audio.play().catch(error => {
+
+        console.error("Unable to play audio:", error);
+
+        updateActiveTrack();
+
+      });
+
+    }
+
+
+
+    /*
+    ========================================
+    PLAY / PAUSE
+    ========================================
+    */
+
+    function togglePlayback() {
+
+      if (currentTrack === -1) {
+
+        loadTrack(0);
+
+        return;
+
+      }
+
+      if (audio.paused) {
+
+        audio.play().catch(console.error);
+
+      } else {
+
+        audio.pause();
+
+      }
+
+    }
+
+
+    playBtn.addEventListener("click", togglePlayback);
+
+
+
+    /*
+    ========================================
+    NEXT TRACK
+    ========================================
+    */
+
+    nextBtn.addEventListener("click", () => {
+
+      const next = (currentTrack + 1) % tracks.length;
+
+      loadTrack(next);
+
+    });
+
+
+
+    /*
+    ========================================
+    PREVIOUS TRACK
+    ========================================
+    */
+
+    prevBtn.addEventListener("click", () => {
+
+      if (currentTrack === -1) {
+
+        loadTrack(0);
+
+        return;
+
+      }
+
+      const previous =
+        (currentTrack - 1 + tracks.length) % tracks.length;
+
+      loadTrack(previous);
+
+    });
+
+
+
+    /*
+    ========================================
+    ACTIVE TRACK STYLING
+    ========================================
+    */
+
+    function updateActiveTrack() {
+
+      document.querySelectorAll(".track").forEach(row => {
+
+        const index = Number(row.dataset.index);
+
+        const indicator = row.querySelector(".track-indicator");
+
+        if (index === currentTrack) {
+
+          row.classList.add("active");
+
+          indicator.textContent = audio.paused ? "▶" : "Ⅱ";
+
+        } else {
+
+          row.classList.remove("active");
+
+          indicator.textContent = "↗";
+
+        }
+
+      });
+
+      playBtn.textContent = audio.paused ? "▶" : "Ⅱ";
+
+      playBtn.setAttribute(
+        "aria-label",
+        audio.paused ? "Play" : "Pause"
+      );
+
+    }
+
+
+    audio.addEventListener("play", updateActiveTrack);
+
+    audio.addEventListener("pause", updateActiveTrack);
+
+
+
+    /*
+    ========================================
+    FORMAT TIME
+    ========================================
+    */
+
+    function formatTime(seconds) {
+
+      if (!Number.isFinite(seconds)) return "00:00";
+
+      const minutes = Math.floor(seconds / 60);
+
+      const secs = Math.floor(seconds % 60);
+
+      return (
+        String(minutes).padStart(2, "0") +
+        ":" +
+        String(secs).padStart(2, "0")
+      );
+
+    }
+
+
+
+    /*
+    ========================================
+    UPDATE PROGRESS
+    ========================================
+    */
+
+    audio.addEventListener("timeupdate", () => {
+
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+        return;
+      }
+
+      const percent =
+        (audio.currentTime / audio.duration) * 100;
+
+      progress.value = percent;
+
+      currentTime.textContent = formatTime(audio.currentTime);
+
+    });
+
+
+
+    /*
+    ========================================
+    AUDIO DURATION
+    ========================================
+    */
+
+    audio.addEventListener("loadedmetadata", () => {
+
+      duration.textContent = formatTime(audio.duration);
+
+    });
+
+
+
+    /*
+    ========================================
+    SEEK THROUGH AUDIO
+    ========================================
+    */
+
+    progress.addEventListener("input", () => {
+
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+
+        audio.currentTime =
+          (progress.value / 100) * audio.duration;
+
+      }
+
+    });
+
+
+
+    /*
+    ========================================
+    AUTO PLAY NEXT TRACK
+    ========================================
+    */
+
+    audio.addEventListener("ended", () => {
+
+      const next = (currentTrack + 1) % tracks.length;
+
+      loadTrack(next);
+
+    });
+
+
+
+    /*
+    ========================================
+    KEYBOARD CONTROLS
+    ========================================
+    */
+
+    document.addEventListener("keydown", (event) => {
+
+      // Spacebar toggles play/pause,
+      // unless the user is interacting with a control.
+
+      const target = event.target;
+
+      if (
+        event.code === "Space" &&
+        !["BUTTON", "INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) &&
+        !target.isContentEditable
+      ) {
+
+        event.preventDefault();
+
+        togglePlayback();
+
+      }
+
+    });
+
+  </script>
+
+</body>
+</html>
