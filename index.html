@@ -331,8 +331,9 @@
 
       // Load audio from assets folder
 
-      audio.src = "assets/" + encodeURIComponent(file);
-
+      audio.src =
+  "assets/" + encodeURIComponent(file);
+      
       audio.load();
 
       playerTitle.textContent = file.replace(/\.wav$/i, "");
